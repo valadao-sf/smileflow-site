@@ -17,3 +17,4 @@ How things work: Nath intake stores contact, voice and attachments. Privileged k
 server-side; uploads are signed and scoped by UUID in the controlled bucket/path; the captured
 form version is tied to consent.
 Proof: a working submission and its receipt.
+Never use real visitor data in fixtures, screenshots, prompts or model review.
