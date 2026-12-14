@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 
+import { SF_TRACK_SRC, SF_TRACK_STUB } from "@/lib/tracking";
+
 import "./globals.css";
 
-const PIXEL_ID = "888486630406077";
-
 export const metadata: Metadata = {
-  metadataBase: new URL("https://smileflow.com.br"),
+  metadataBase: new URL("https://www.smileflow.com.br"),
   title: "SmileFlow",
   description: "Conteúdo e ferramentas para conduzir conversas de negociação clínica.",
   icons: { icon: "https://smileflow-marketing.vercel.app/favicon.ico" },
@@ -27,9 +27,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         {children}
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {`if(location.hostname==='smileflow.com.br'||location.hostname==='www.smileflow.com.br'){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${PIXEL_ID}');fbq('track','PageView')}`}
-        </Script>
+        {/* Medição: camada única de smileflow.com.br (tracking/). Carrega GA4, Meta e as outras plataformas só no domínio. */}
+        <Script id="sf-track-stub" strategy="beforeInteractive">{SF_TRACK_STUB}</Script>
+        <Script id="sf-track" src={SF_TRACK_SRC} strategy="afterInteractive" />
       </body>
     </html>
   );
