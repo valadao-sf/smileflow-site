@@ -1,5 +1,8 @@
 name: Site CI
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     paths:
@@ -10,6 +13,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'next.config.*'
+      - '.github/workflows/ci.yml'
+      - 'tsconfig.json'
   push:
     branches: [main]
     paths:
@@ -20,12 +25,16 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'next.config.*'
+      - '.github/workflows/ci.yml'
+      - 'tsconfig.json'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
