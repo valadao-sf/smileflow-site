@@ -56,6 +56,18 @@ test("fora de saude_estetica, só o clique no WhatsApp vira Lead padrão da Meta
   }
 });
 
+test("clique_guia_instagram: GA4 uma vez; Meta Contact só para saude_estetica, personalizado fora; nada nas outras plataformas", () => {
+  for (const [seg, meta] of [["saude_estetica", ["track", "Contact"]], ["", ["trackCustom", "clique_guia_instagram"]], ["fora_saude", ["trackCustom", "clique_guia_instagram"]]]) {
+    const g = load({ config: ALL });
+    g.w.sfTrack("clique_guia_instagram", { segment_group: seg, where: "final" }, { eventId: "g-1" });
+    g.w.sfTrack("clique_guia_instagram", { segment_group: seg, where: "final" }, { eventId: "g-1" });   // repetido
+    assert.equal(events(g, "clique_guia_instagram").length, 1, seg);
+    assert.deepEqual(g.calls.fbq.map((c) => [c[0], c[1], c[3]]), [[...meta, { eventID: "g-1" }]], seg);
+    assert.equal(g.calls.ttq.length + g.calls.uetq.length + g.calls.lintrk.length + g.calls.pintrk.length + g.calls.kwaiq.length, 0, seg);
+    assert.equal(events(g, "conversion").length, 0, seg);
+  }
+});
+
 test("diagnóstico sem WhatsApp não é a conversão principal", () => {
   const g = load({ config: ALL });
   g.w.sfTrack("diagnostico_concluido", { segment_group: "saude_estetica", has_whatsapp: false });
@@ -183,6 +195,22 @@ test("consentimento obrigatório: GA4 sem cookie antes; anúncios e Clarity só 
   assert.ok(g.w.sfTrack.vendors.meta && g.w.sfTrack.vendors.tiktok && g.w.sfTrack.vendors.clarity);
   const upd = g.gtagCalls().find((a) => a[0] === "consent" && a[1] === "update");
   assert.equal(upd[2].ad_user_data, "granted");
+});
+
+test("ads consent blocks Meta events both before loading and after revocation", () => {
+  const config = (c) => ({ ...ALL(c), consent: { required: true } });
+  const initial = load({ config });
+  initial.w.sfTrack.consent({ ads: false, analytics: true });
+  initial.w.sfTrack("diagnostico_concluido", { segment_group: "saude_estetica", has_whatsapp: true });
+  assert.equal(initial.calls.fbq.length, 0);
+
+  const revoked = load({ config });
+  revoked.w.sfTrack.consent({ ads: true, analytics: true });
+  assert.ok(revoked.w.sfTrack.vendors.meta);
+  revoked.w.sfTrack.consent({ ads: false, analytics: true });
+  const before = revoked.calls.fbq.length;
+  revoked.w.sfTrack("diagnostico_concluido", { segment_group: "saude_estetica", has_whatsapp: true });
+  assert.equal(revoked.calls.fbq.length, before);
 });
 
 test("chamadas feitas antes do script carregar entram na fila", () => {

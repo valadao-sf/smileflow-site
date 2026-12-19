@@ -1,6 +1,7 @@
 # Gera as páginas de smileflow.com.br/simulador-objecoes a partir do motor (engine.html, ao lado deste arquivo).
 # Uso: python3 tools/simulador-objecoes/build.py   (precisa de Playwright com Chromium)
 # Saída: public/simulador-objecoes/{index,ta-caro,vou-pensar,marido,medo,outra-clinica,desconto}.html
+#        e public/simulador-objecoes/guia/<objeção>.html (a página do guia, com o PDF de guia/guia-<objeção>.pdf)
 # As imagens ficam em public/simulador-objecoes/assets e não são copiadas por este script (veja o README).
 #
 # Em três passos:
@@ -60,7 +61,7 @@ def local_pages(directory, paths, fn):
 # 1. Texto de cada objeção, direto do motor
 DATA = local_pages(HERE, ['/engine.html'], lambda pg: pg.evaluate("""() => OBJ_LIST.filter(o => OBJECTIONS[o.id]).map(({ id }) => {
   const o = OBJECTIONS[id];
-  return { id, phrase: o.phrase, ask: o.ask, q: askQ(o), steps: o.rule.steps, text: o.rule.text, snippet: o.snippet, hero: o.hero, n: (o.rounds || []).length,
+  return { id, phrase: o.phrase, ask: o.ask, q: askQ(o), steps: o.rule.steps, text: o.rule.text, snippet: o.snippet, hero: o.hero, n: SIM_N,
            faq: aeoFaq(o), video: aeoVideo(o), guide: o.gift.text };
 })"""))['/engine.html']
 
@@ -70,10 +71,12 @@ NATH = {'@type': 'Person', '@id': f'{ORIGIN}/#nathalya-mello', 'name': 'Nathály
         'image': f'{ORIGIN}{BASE}/assets/nath-avatar.webp', 'sameAs': [INSTAGRAM, TIKTOK],
         'knowsAbout': ['Vendas em clínicas de saúde e estética', 'Objeções de pacientes', 'Negociação de orçamentos',
                        'Treinamento de equipes comerciais']}
+# Sobe quando as imagens de compartilhamento mudam, para WhatsApp, Facebook e LinkedIn buscarem a nova.
+OG_V = '3'
 HUB_URL = f'{ORIGIN}{BASE}'
 HUB_NAME = 'Simulador de objeções'
 HUB_TITLE = 'Como responder objeções de pacientes | Simulador grátis'
-HUB_DESC = ('Treine em 3 minutos o que responder quando o paciente diz “tá caro”, “vou pensar”, “tenho medo” ou pede desconto. '
+HUB_DESC = ('Treine em 5 minutos o que responder quando o paciente diz “tá caro”, “vou pensar”, “tenho medo” ou pede desconto. '
             'Grátis, com Nathálya Mello.')
 BRAND = 'Treinos da Nath'   # nome que aparece na tela inicial
 
@@ -103,15 +106,29 @@ for d in DATA:
          'inLanguage': 'pt-BR', 'isPartOf': {'@id': HUB_URL + '#pagina'}, 'author': {'@id': NATH['@id']},
          'publisher': {'@id': ORG['@id']}, 'primaryImageOfPage': f'{ORIGIN}{BASE}/assets/share-{d["id"]}.jpg',
          'breadcrumb': {'@id': url + '#trilha'}, 'datePublished': PUBLISHED, 'dateModified': UPDATED},
-        # As perguntas e respostas que aparecem na página: a da objeção ("O que a Nath diz") e uma por conversa (seção das conversas).
+        # A pergunta e a resposta que aparecem na página ("O que a Nath diz").
         {'@type': 'FAQPage', '@id': url + '#perguntas', 'mainEntity': [{'@type': 'Question', 'name': f['q'],
-         'acceptedAnswer': {'@type': 'Answer', 'text': f['a']}} for f in d['faq']]},
+         'acceptedAnswer': {'@type': 'Answer', 'text': f['a']}} for f in d['faq'][:1]]},
         *([{'@type': 'VideoObject', '@id': url + '#video', 'name': f'Nathálya Mello: {d["video"]["title"]}',
             'description': d['snippet'], 'thumbnailUrl': f'{ORIGIN}{BASE}/{d["video"]["poster"]}', 'uploadDate': PUBLISHED,
             'embedUrl': PANDA_EMBED + d['video']['id'], 'inLanguage': 'pt-BR', 'transcript': ' '.join(d['video']['script']),
             'author': {'@id': NATH['@id']}, 'publisher': {'@id': ORG['@id']}}] if d['video'] else []),
         crumbs(url, [('SmileFlow', ORIGIN), (HUB_NAME, HUB_URL), (d['phrase'].strip('“”').capitalize(), url)])]))
+PERFIL_URL = f'{ORIGIN}/perfil-de-negociacao'
+PERFIL_TITLE = 'Por que você trava na hora do preço? | Perfil de negociação'
+PERFIL_DESC = 'Responda 4 perguntas rápidas e veja o vídeo da Nathálya Mello sobre o que faz você travar na hora de falar o preço. Grátis.'
+assert len(PERFIL_DESC) <= 155
+PAGES.append(('perfil-de-negociacao', 'perfil', PERFIL_TITLE, PERFIL_DESC, [ORG, NATH,
+    {'@type': 'WebPage', '@id': PERFIL_URL + '#pagina', 'url': PERFIL_URL, 'name': PERFIL_TITLE, 'description': PERFIL_DESC, 'inLanguage': 'pt-BR',
+     'author': {'@id': NATH['@id']}, 'publisher': {'@id': ORG['@id']}, 'primaryImageOfPage': f'{ORIGIN}{BASE}/assets/share-perfil.jpg',
+     'datePublished': UPDATED, 'dateModified': UPDATED}]))
 BY_ID = {d['id']: d for d in DATA}
+for d in DATA:
+    url = f'{HUB_URL}/{d["id"]}'
+    faqpages = [node for page in PAGES if page[1] == d['id'] for node in page[4] if node.get('@type') == 'FAQPage']
+    assert len(faqpages) == 1, (d['id'], len(faqpages))
+    questions = [item['name'] for item in faqpages[0]['mainEntity']]
+    assert len(questions) == len(set(questions)), (d['id'], 'duplicate FAQ question')
 
 # Medição: a camada única de smileflow.com.br (tracking/ → public/_sf/track.js). Ela carrega GA4, Meta e as outras
 # plataformas só no domínio e só com ID. O stub guarda as chamadas feitas antes do script chegar.
@@ -132,22 +149,25 @@ def sub1(s, a, b):
     return s.replace(a, b)
 
 
-# 2. As 7 páginas
+# 2. As 8 páginas (7 do simulador + o perfil de negociação, que fica fora da pasta do simulador)
 dest = os.path.join(OUT, 'simulador-objecoes')
 os.makedirs(dest, exist_ok=True)
+out_path = lambda f: os.path.join(OUT, f + '.html') if f == 'perfil-de-negociacao' else os.path.join(dest, f + '.html')
+web_path = lambda f: f'/{f}.html' if f == 'perfil-de-negociacao' else f'{BASE}/{f}.html'
 for fname, oid, title, desc, graph in PAGES:
     body = body_src
-    cfg_obj = 'ta-caro' if oid == 'hub' else oid
+    cfg_obj = 'ta-caro' if oid in ('hub', 'perfil') else oid
     b2 = body.replace("  objection: 'ta-caro',", f"  objection: '{cfg_obj}',", 1)
     assert b2 != body or cfg_obj == 'ta-caro'; body = b2
     for a, bb in [("  site: { base: '' },", f"  site: {{ base: '{BASE}' }},"),
-                  ("  start: 'obj',", f"  start: '{'hub' if oid == 'hub' else 'obj'}',"),
-                  ("  publicUrl: '',", f"  publicUrl: '{ORIGIN}{BASE}{'' if oid == 'hub' else '/' + oid}',"),
+                  ("  start: 'obj',", f"  start: '{ {'hub': 'hub', 'perfil': 'fn'}.get(oid, 'obj') }',"),
+                  ("  publicUrl: '',", f"  publicUrl: '{PERFIL_URL if oid == 'perfil' else ORIGIN + BASE + ('' if oid == 'hub' else '/' + oid)}',"),
+                  ("  standalone: false,", f"  standalone: {'true' if oid == 'perfil' else 'false'},"),
                   ("  updated: '',", f"  updated: '{UPDATED}',")]:
         body = sub1(body, a, bb)
-    url = f'{ORIGIN}{BASE}' + ('' if oid == 'hub' else '/' + oid)
-    og = f'{ORIGIN}{BASE}/assets/share-{oid}.jpg'   # 1200×630 (WhatsApp, Facebook, LinkedIn, X)
-    og_sq = f'{ORIGIN}{BASE}/assets/share-{oid}-sq.jpg'   # 1200×1200 (quem prefere quadrado)
+    url = PERFIL_URL if oid == 'perfil' else f'{ORIGIN}{BASE}' + ('' if oid == 'hub' else '/' + oid)
+    og = f'{ORIGIN}{BASE}/assets/share-{oid}.jpg?v={OG_V}'   # perfil: share-perfil.jpg   # 1200×630 (WhatsApp, Facebook, LinkedIn, X)
+    og_sq = f'{ORIGIN}{BASE}/assets/share-{oid}-sq.jpg?v={OG_V}'   # 1200×1200 (quem prefere quadrado)
     og_alt = 'Nathálya Mello, especialista em vendas, na simulação grátis: ' + title.split(' | ')[0]
     ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False).replace('</', '<\\/')
     doc = f'''<!doctype html>
@@ -196,19 +216,19 @@ for fname, oid, title, desc, graph in PAGES:
 </html>
 '''
     assert "'assets/" not in doc and '"assets/' not in doc and '`assets/' not in doc and 'w, assets/' not in doc, fname
-    open(os.path.join(dest, fname + '.html'), 'w', encoding='utf-8').write(doc)
+    open(out_path(fname), 'w', encoding='utf-8').write(doc)
 
 # 3. A primeira tela já montada no HTML
-SCENE = {'hub': 'hub', **{d['id']: 'obj' for d in DATA}}
-snap = local_pages(OUT, [f'{BASE}/{f}.html' for f, *_ in PAGES], lambda pg: pg.evaluate(
+SCENE = {'hub': 'hub', 'perfil': 'fn', **{d['id']: 'obj' for d in DATA}}
+snap = local_pages(OUT, [web_path(f) for f, *_ in PAGES], lambda pg: pg.evaluate(
     "() => ({ scene: S.scene, html: document.querySelector('#s-' + S.scene).innerHTML.trim() })"))
 for fname, oid, *_ in PAGES:
-    path = os.path.join(dest, fname + '.html')
+    path = out_path(fname)
     doc = open(path, encoding='utf-8').read()
-    got = snap[f'{BASE}/{fname}.html']
+    got = snap[web_path(fname)]
     sc = SCENE[oid]
     assert got['scene'] == sc and len(got['html']) > 500, (fname, got['scene'])
-    cls = {'hub': 'scene hub pad', 'obj': 'scene objs pad'}[sc]
+    cls = {'hub': 'scene hub pad', 'obj': 'scene objs pad', 'fn': 'scene pad'}[sc]
     doc = sub1(doc, f'<section class="{cls}" id="s-{sc}" hidden></section>', f'<section class="{cls}" id="s-{sc}">\n{got["html"]}\n</section>')
     # A abertura antiga fica escondida e com o texto da própria objeção (na tela inicial, vazia).
     d = BY_ID.get(oid)
@@ -219,3 +239,56 @@ for fname, oid, *_ in PAGES:
     doc = re.sub(r'(<h2 class="storyq" id="ig-q">).*?(</h2>)', lambda m: m[1] + (f'Nos destaques do meu Instagram, tem mais conversas com <em>{d["phrase"]}{"" if d["phrase"].endswith("?”") else "."}</em>' if d else '') + m[2], doc, count=1)
     open(path, 'w', encoding='utf-8').write(doc)
     print('page', fname, len(doc))
+
+# 4. Páginas do guia: depois do envio dos dados, a pessoa vem para cá. Página leve, sem o motor, com o PDF estático
+#    (o link baixa direto, inclusive no navegador interno do Instagram e do ChatGPT) e um endereço que dá para reabrir.
+#    Os PDFs e as prévias (guia-<objeção>.pdf, thumb-guia-<objeção>.png) ficam em public/simulador-objecoes/guia.
+GUIA_DIR = os.path.join(dest, 'guia')
+GUIA_CSS = """<style>html,body{margin:0;background:#0b080e}
+.guiapg{box-sizing:border-box;max-width:480px;margin:0 auto;padding:22px 18px 40px;display:flex;flex-direction:column;gap:16px}
+.guiapg h1{margin:0}.guiapg .note{margin:0}.guiapg .gthumb img{display:block;width:100%;height:auto;border-radius:14px}
+.guiapg .btn svg{width:20px;height:20px;flex:none}</style>"""
+DOWN = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+        'stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>')
+for d in DATA:
+    oid = d['id']
+    pdf, thumb = f'guia-{oid}.pdf', f'thumb-guia-{oid}.png'
+    assert os.path.exists(os.path.join(GUIA_DIR, pdf)) and os.path.exists(os.path.join(GUIA_DIR, thumb)), oid
+    url = f'{ORIGIN}{BASE}/guia/{oid}'
+    title = f'Seu guia: {d["q"]} | Nathálya Mello'
+    doc = f'''<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="{url}">
+<meta name="theme-color" content="#120d17">
+<link rel="icon" href="https://smileflow-marketing.vercel.app/favicon.ico">
+{TAGS}
+{asset_abs(head_src).strip()}
+{GUIA_CSS}
+</head>
+<body>
+<main class="guiapg">
+  <p class="eyebrow">Seu guia está liberado</p>
+  <h1 class="display" style="font-size:30px">As perguntas para usar no próximo {e(d["phrase"])}</h1>
+  <a class="btn btn-main" id="guia-pdf" href="{BASE}/guia/{pdf}" download="guia-{oid}-nathalya-mello.pdf">{DOWN}Baixar o guia (PDF)</a>
+  <p class="note">Se o download não começar, toque no botão de novo ou abra o PDF e salve no celular.</p>
+  <a class="gthumb" href="{BASE}/guia/{pdf}" data-pdf="imagem"><img src="{BASE}/guia/{thumb}" alt="Prévia do guia: {e(d["q"])}"></a>
+  <a class="btn btn-ghost" href="{BASE}/{oid}">Voltar ao simulador</a>
+</main>
+<script>
+(function () {{
+  function pdf(where) {{ try {{ window.sfTrack('guia_pdf_baixado', {{ objection: '{oid}', objecao: '{oid}', where: where }}); }} catch (e) {{}} }}
+  document.getElementById('guia-pdf').addEventListener('click', function () {{ pdf('botao'); }});
+  document.querySelector('[data-pdf]').addEventListener('click', function () {{ pdf('imagem'); }});
+}})();
+</script>
+</body>
+</html>
+'''
+    assert "'assets/" not in doc and '"assets/' not in doc and '`assets/' not in doc and 'w, assets/' not in doc, oid
+    open(os.path.join(GUIA_DIR, oid + '.html'), 'w', encoding='utf-8').write(doc)
+    print('guia', oid, len(doc))
