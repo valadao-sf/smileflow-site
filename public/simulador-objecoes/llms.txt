@@ -1,6 +1,10 @@
 # Simulador de objeções da Nathálya Mello (SmileFlow)
 
-Treine em 3 minutos o que responder quando o paciente diz “tá caro”, “vou pensar”, “tenho medo” ou pede desconto. Grátis, com Nathálya Mello.
+> Treine em 5 minutos o que responder quando o paciente diz “tá caro”, “vou pensar”, “tenho medo” ou pede desconto. Grátis, com Nathálya Mello.
+
+## Simulador
+
+- [Como responder objeções de pacientes | Simulador grátis](https://www.smileflow.com.br/simulador-objecoes)
 
 ## Objeções
 
@@ -10,3 +14,12 @@ Treine em 3 minutos o que responder quando o paciente diz “tá caro”, “vou
 - [O que responder quando o paciente diz “tenho medo”?](https://www.smileflow.com.br/simulador-objecoes/medo): Dizer que não dói não resolve o medo. Eu digo que é normal ter receio e pergunto: “Me conta: o que exatamente te deixa com medo?” Pode ser uma experiência ruim, um caso que ela viu, falta de informação ou uma dúvida sobre a saúde. Depois, explico com calma e com passos concretos.
 - [O que responder quando o paciente diz “na outra clínica é mais barato”?](https://www.smileflow.com.br/simulador-objecoes/outra-clinica): Faz sentido o paciente pesquisar. Quando ele diz “na outra clínica é mais barato”, eu não falo mal do outro lugar. Pergunto: “O que você está comparando entre as duas propostas?” Depois, comparo o que vem em cada preço: etapas, sessões, acompanhamento e retornos. Se for tudo igual, não invento diferença e converso sobre o valor com transparência.
 - [O que responder quando o paciente pede desconto?](https://www.smileflow.com.br/simulador-objecoes/desconto): Quando o paciente pede desconto, eu não decido na hora. Pergunto: “O que está pesando mais para você nesse valor?” Pode ser a entrada, o mês, uma dúvida sobre o plano ou a vontade de pagar à vista. Com a resposta, escolho o que oferecer: uma condição, uma data, uma explicação ou, se fizer sentido, um desconto real.
+
+## Contato
+
+- [Instagram @nathmellop](https://www.instagram.com/nathmellop/)
+- [TikTok @nathmellop](https://www.tiktok.com/@nathmellop)
+
+## Optional
+
+- [llms-full.txt](https://www.smileflow.com.br/simulador-objecoes/llms-full.txt)
