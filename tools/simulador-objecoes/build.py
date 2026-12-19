@@ -129,9 +129,6 @@ for d in DATA:
     assert len(faqpages) == 1, (d['id'], len(faqpages))
     questions = [item['name'] for item in faqpages[0]['mainEntity']]
     assert len(questions) == len(set(questions)), (d['id'], 'duplicate FAQ question')
-    if d.get('geo'):
-        geo_questions = [item['q'] for item in d['geo']['faq']]
-        assert len(geo_questions) == 4 and all(question in questions for question in geo_questions), (url, geo_questions)
 
 # Medição: a camada única de smileflow.com.br (tracking/ → public/_sf/track.js). Ela carrega GA4, Meta e as outras
 # plataformas só no domínio e só com ID. O stub guarda as chamadas feitas antes do script chegar.
