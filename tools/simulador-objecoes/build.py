@@ -123,6 +123,12 @@ PAGES.append(('perfil-de-negociacao', 'perfil', PERFIL_TITLE, PERFIL_DESC, [ORG,
      'author': {'@id': NATH['@id']}, 'publisher': {'@id': ORG['@id']}, 'primaryImageOfPage': f'{ORIGIN}{BASE}/assets/share-perfil.jpg',
      'datePublished': UPDATED, 'dateModified': UPDATED}]))
 BY_ID = {d['id']: d for d in DATA}
+for d in DATA:
+    url = f'{HUB_URL}/{d["id"]}'
+    faqpages = [node for page in PAGES if page[1] == d['id'] for node in page[4] if node.get('@type') == 'FAQPage']
+    assert len(faqpages) == 1, (d['id'], len(faqpages))
+    questions = [item['name'] for item in faqpages[0]['mainEntity']]
+    assert len(questions) == len(set(questions)), (d['id'], 'duplicate FAQ question')
 
 # Medição: a camada única de smileflow.com.br (tracking/ → public/_sf/track.js). Ela carrega GA4, Meta e as outras
 # plataformas só no domínio e só com ID. O stub guarda as chamadas feitas antes do script chegar.
