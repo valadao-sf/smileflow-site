@@ -150,13 +150,20 @@ async function guideDedup(b) {
     return r.fulfill({ status: res.status, body: Buffer.from(await res.arrayBuffer()), headers: { "content-type": res.headers.get("content-type") || "text/html" } });
   });
   const first = await ctx.newPage();
+  const submitGuide = async (pg) => {
+    await pg.evaluate(() => addEventListener("pagehide", () => { try { sessionStorage.setItem("__e2e_gd_fbq", JSON.stringify((window.fbq && window.fbq.queue || []).map((a) => Array.from(a)))); } catch (e) {} }));
+    await pg.click("#ld-send");
+    await pg.waitForURL(/\/simulador-objecoes\/guia\/ta-caro$/, { timeout: 8000 });
+    const queue = JSON.parse(await pg.evaluate(() => sessionStorage.getItem("__e2e_gd_fbq") || "[]"));
+    await pg.goto("https://smileflow.com.br/simulador-objecoes/ta-caro"); await pg.waitForTimeout(800);
+    return queue;
+  };
   await first.goto("https://smileflow.com.br/simulador-objecoes/ta-caro");
   await first.waitForTimeout(800);
   await first.evaluate(() => { S.name = "Teste Guia"; S.biz = "saude_estetica"; S.area = "saude_estetica"; go("gift"); });
   await first.waitForSelector("#lead-form");
-  await first.fill("#ld-name", "Teste Guia"); await first.fill("#ld-phone", "27999990000"); await first.check("#ld-ok"); await first.click("#ld-send");
-  await first.waitForTimeout(1300);
-  const firstBeforeReload = await first.evaluate(() => (window.fbq && window.fbq.queue || []).filter((a) => a[0] === "track" && a[1] === "CompleteRegistration").map((a) => Array.from(a)));
+  await first.fill("#ld-name", "Teste Guia"); await first.fill("#ld-phone", "27999990000"); await first.check("#ld-ok");
+  const firstBeforeReload = (await submitGuide(first)).filter((a) => a[0] === "track" && a[1] === "CompleteRegistration");
   await first.evaluate(() => { go("obj"); }); await first.waitForTimeout(600);
   await first.evaluate(() => go("gift")); await first.waitForTimeout(500);
   await first.reload(); await first.waitForTimeout(600);
@@ -167,11 +174,11 @@ async function guideDedup(b) {
   await second.evaluate(() => go("obj")); await second.waitForTimeout(600);
   await second.evaluate(() => { S.lead = false; go("gift"); });
   await second.waitForSelector("#lead-form", { state: "visible" });
-  await second.fill("#ld-name", "Teste Guia"); await second.fill("#ld-phone", "27999990000"); await second.check("#ld-ok"); await second.click("#ld-send");
-  await second.waitForTimeout(1300);
-  const pixel = await Promise.all([first, second].map((pg) => pg.evaluate(() => (window.fbq && window.fbq.queue || []).filter((a) => a[0] === "track" && a[1] === "CompleteRegistration").map((a) => Array.from(a)))));
+  await second.fill("#ld-name", "Teste Guia"); await second.fill("#ld-phone", "27999990000"); await second.check("#ld-ok");
+  const secondSubmission = (await submitGuide(second)).filter((a) => a[0] === "track" && a[1] === "CompleteRegistration");
+  const pixel = await first.evaluate(() => (window.fbq && window.fbq.queue || []).filter((a) => a[0] === "track" && a[1] === "CompleteRegistration").map((a) => Array.from(a)));
   await ctx.close();
-  return { posts, pixel: [...firstBeforeReload, ...pixel.flat()] };
+  return { posts, pixel: [...firstBeforeReload, ...pixel, ...secondSubmission] };
 }
 
 async function emptyAreaWhatsApp(b) {
