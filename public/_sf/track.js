@@ -194,7 +194,7 @@
     diagnostico_concluido: { needsWhatsapp: true, ga4: 'generate_lead', ga4p: { lead_type: 'diagnostico' }, meta: 'Lead', tiktok: 'SubmitForm', uet: 'submit_lead_form', pinterest: 'lead', kwai: 'EVENT_FORM_SUBMIT', primary: true },
     guia_liberado: { ga4: 'sign_up', ga4p: { method: 'guia' }, meta: 'CompleteRegistration', tiktok: 'CompleteRegistration', uet: 'sign_up', pinterest: 'signup', kwai: 'EVENT_COMPLETE_REGISTRATION' },
     pedido_contato: { ga4: 'pedido_contato', meta: 'Contact', tiktok: 'Contact', uet: 'contact', kwai: 'EVENT_CONTACT' },
-    clique_whatsapp: { ga4: 'clique_whatsapp', meta: 'Lead', tiktok: 'Contact', uet: 'contact', kwai: 'EVENT_CONTACT' }
+    clique_whatsapp: { ga4: 'clique_whatsapp', meta: 'Lead', metaAlways: true, tiktok: 'Contact', uet: 'contact', kwai: 'EVENT_CONTACT' }
   };
   // GA4 e Meta: na Meta, o evento padrão indicado só para saude_estetica; fora disso, personalizado com o nome canônico.
   // Não vai ao TikTok, UET, LinkedIn, Pinterest, Kwai nem às conversões do Ads (o push sf_ no dataLayer continua, como em todo evento).
@@ -233,7 +233,7 @@
     if (video) {
       if (IS_TEST) return eventId;
       if (loaded.ga4) try { gtag('event', video.ga4, Object.assign({}, base, name === 'video_progress' ? { video_percent: params.video_percent } : {}, { send_to: CFG.ga4.id })); } catch (e) {}
-      try { if (loaded.meta && w.fbq) w.fbq('trackCustom', typeof video.meta === 'function' ? video.meta(params) : video.meta, base, { eventID: eventId }); } catch (e) {}
+      try { if (consent.ads && loaded.meta && w.fbq) w.fbq('trackCustom', typeof video.meta === 'function' ? video.meta(params) : video.meta, base, { eventID: eventId }); } catch (e) {}
       return eventId;
     }
 
@@ -241,22 +241,24 @@
     if (!IS_TEST && loaded.ga4) try { gtag('event', standard ? conv.ga4 : name, Object.assign({}, base, standard && conv.ga4p ? conv.ga4p : {}, { send_to: CFG.ga4.id })); } catch (e) {}
     if (META_ONLY[name]) {
       if (IS_TEST) return eventId;
-      try { if (loaded.meta && w.fbq) seg === 'saude_estetica' ? w.fbq('track', META_ONLY[name], base, { eventID: eventId }) : w.fbq('trackCustom', name, base, { eventID: eventId }); } catch (e) {}
+      try { if (consent.ads && loaded.meta && w.fbq) seg === 'saude_estetica' ? w.fbq('track', META_ONLY[name], base, { eventID: eventId }) : w.fbq('trackCustom', name, base, { eventID: eventId }); } catch (e) {}
       return eventId;
     }
     // Plataformas de anúncio: em teste não disparam (não ensinam o algoritmo). O teste delas é pelo servidor, com test_event_code.
     if (IS_TEST) return eventId;
     var custom = !!conv;   // conversões fora do público viram evento personalizado; eventos de funil só vão para GA4 e Meta (personalizado)
     var metaParams = name === 'clique_whatsapp' && standard ? Object.assign({}, base, { lead_type: params.where === 'vsl' || params.where === 'funil' ? 'whatsapp_vsl' : 'whatsapp_simulador' }) : base;
-    try { if (loaded.meta && w.fbq) standard ? w.fbq('track', conv.meta, metaParams, { eventID: eventId }) : w.fbq('trackCustom', name, metaParams, { eventID: eventId }); } catch (e) {}
+    var metaStandard = standard || !!(conv && conv.metaAlways);
+    if (name === 'clique_whatsapp') metaParams = Object.assign({}, base, { lead_type: params.where === 'vsl' || params.where === 'funil' ? 'whatsapp_vsl' : 'whatsapp_simulador' });
+    try { if (consent.ads && loaded.meta && w.fbq) metaStandard ? w.fbq('track', conv.meta, metaParams, { eventID: eventId }) : w.fbq('trackCustom', name, metaParams, { eventID: eventId }); } catch (e) {}
     if (!custom && !standard) return eventId;
-    try { if (loaded.tiktok && w.ttq) w.ttq.track(standard ? conv.tiktok : name, Object.assign({}, p, money, { content_name: name }), { event_id: eventId }); } catch (e) {}
-    try { if (loaded.microsoftUet && w.uetq) w.uetq.push('event', standard ? conv.uet : name, Object.assign({ event_category: standard ? 'conversao' : 'fora_publico', event_label: name }, value != null ? { revenue_value: value, currency: CFG.currency } : {})); } catch (e) {}
+    try { if (consent.ads && loaded.tiktok && w.ttq) w.ttq.track(standard ? conv.tiktok : name, Object.assign({}, p, money, { content_name: name }), { event_id: eventId }); } catch (e) {}
+    try { if (consent.ads && loaded.microsoftUet && w.uetq) w.uetq.push('event', standard ? conv.uet : name, Object.assign({ event_category: standard ? 'conversao' : 'fora_publico', event_label: name }, value != null ? { revenue_value: value, currency: CFG.currency } : {})); } catch (e) {}
     if (!standard) return eventId;
-    try { var label = CFG.googleAds.labels && CFG.googleAds.labels[name]; if (loaded.googleAds && has(label)) gtag('event', 'conversion', Object.assign({ send_to: CFG.googleAds.id + '/' + label, transaction_id: eventId }, money)); } catch (e) {}
-    try { var li = CFG.linkedin.conversions && CFG.linkedin.conversions[name]; if (loaded.linkedin && has(li) && w.lintrk) w.lintrk('track', { conversion_id: Number(li), event_id: eventId }); } catch (e) {}
-    try { if (loaded.pinterest && conv.pinterest && w.pintrk) w.pintrk('track', conv.pinterest, Object.assign({ event_id: eventId }, value != null ? { value: value, currency: CFG.currency } : {})); } catch (e) {}
-    try { if (loaded.kwai && conv.kwai && w.kwaiq) w.kwaiq.instance(CFG.kwai.pixelId).track(conv.kwai, money); } catch (e) {}
+    try { var label = CFG.googleAds.labels && CFG.googleAds.labels[name]; if (consent.ads && loaded.googleAds && has(label)) gtag('event', 'conversion', Object.assign({ send_to: CFG.googleAds.id + '/' + label, transaction_id: eventId }, money)); } catch (e) {}
+    try { var li = CFG.linkedin.conversions && CFG.linkedin.conversions[name]; if (consent.ads && loaded.linkedin && has(li) && w.lintrk) w.lintrk('track', { conversion_id: Number(li), event_id: eventId }); } catch (e) {}
+    try { if (consent.ads && loaded.pinterest && conv.pinterest && w.pintrk) w.pintrk('track', conv.pinterest, Object.assign({ event_id: eventId }, value != null ? { value: value, currency: CFG.currency } : {})); } catch (e) {}
+    try { if (consent.ads && loaded.kwai && conv.kwai && w.kwaiq) w.kwaiq.instance(CFG.kwai.pixelId).track(conv.kwai, money); } catch (e) {}
     return eventId;
   }
 
